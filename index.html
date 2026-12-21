@@ -1,1 +1,1195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>表面張力・気遣い乾杯</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #12100e;
+    color: #f4efe6;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  #game-container {
+    position: relative;
+    width: 800px;
+    max-width: 100vw;
+    height: 600px;
+    max-height: 100vh;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+    border: 2px solid #3d332a;
+    background: #1c1815;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(18, 16, 14, 0.92);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    text-align: center;
+    z-index: 10;
+  }
+  .hidden {
+    display: none !important;
+  }
+  h1 {
+    font-size: 38px;
+    margin: 0 0 12px 0;
+    letter-spacing: 0.1em;
+    color: #f5b942;
+    text-shadow: 0 4px 12px rgba(245, 185, 66, 0.3);
+    border-bottom: 2px solid #f5b942;
+    padding-bottom: 8px;
+  }
+  .subtitle {
+    font-size: 15px;
+    color: #cbbba8;
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+  .rules-box {
+    background: rgba(40, 34, 29, 0.9);
+    border: 1px solid #594a3c;
+    border-radius: 6px;
+    padding: 16px 24px;
+    text-align: left;
+    font-size: 13.5px;
+    line-height: 1.7;
+    margin-bottom: 28px;
+    max-width: 640px;
+  }
+  .rules-box h3 {
+    margin: 0 0 8px 0;
+    font-size: 15px;
+    color: #f5b942;
+  }
+  .rules-box ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+  .rules-box li {
+    margin-bottom: 4px;
+  }
+  .btn {
+    background: #d94e34;
+    color: #fff;
+    border: none;
+    padding: 14px 44px;
+    font-size: 20px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    border-radius: 4px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #8f2d1b;
+    transition: transform 0.08s, box-shadow 0.08s, background 0.15s;
+  }
+  .btn:hover {
+    background: #e85a3f;
+  }
+  .btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #8f2d1b;
+  }
+  .result-title {
+    font-size: 28px;
+    color: #ff6b57;
+    margin: 0 0 8px 0;
+    font-weight: bold;
+  }
+  .result-reason {
+    font-size: 18px;
+    color: #f4efe6;
+    background: rgba(217, 78, 52, 0.2);
+    border: 1px solid #d94e34;
+    padding: 10px 20px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+  }
+  .score-summary {
+    font-size: 22px;
+    margin-bottom: 8px;
+    color: #f5b942;
+  }
+  .rank-badge {
+    font-size: 24px;
+    font-weight: bold;
+    color: #fff;
+    background: #3d332a;
+    border: 2px solid #f5b942;
+    padding: 10px 28px;
+    margin: 12px 0 28px 0;
+    letter-spacing: 0.05em;
+  }
+</style>
+</head>
+<body>
 
+<div id="game-container">
+  <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+  <!-- タイトル画面 -->
+  <div id="title-screen" class="overlay">
+    <h1>表面張力・気遣い乾杯</h1>
+    <div class="subtitle">
+      一滴もこぼさず、一ミリの狂いもなく。<br>
+      日本の理不尽な会食マナーを生き残る精密アクション。
+    </div>
+    <div class="rules-box">
+      <h3>【業務マニュアル】</h3>
+      <ul>
+        <li><strong>フェーズ1（注ぎ）</strong>：画面長押し（またはSpace）で限界（106%）手前まで注ぐ。溢れたら即終了。</li>
+        <li><strong>フェーズ2（高さ調整＆乾杯）</strong>：<strong>自分のグラスを上下にドラッグ</strong>（または上下キー）して高さを合わせ、「乾杯する」ボタン（またはEnter）で乾杯。</li>
+        <li><strong>物理法則</strong>：グラスを急激に上下させると慣性で液面が波打ち、表面張力が崩壊します。</li>
+        <li><strong>役職別マナー</strong>：同期は「完全水平（±2.5px）」、先輩は「-5〜-15px」、部長は「フェイントの下を潜る」、後輩は「高い位置をキープ」。</li>
+        <li><strong>フェーズ3（一礼キープ）</strong>：乾杯後、手の震えに耐えつつ緑のゾーンでクリックして一礼を完了。</li>
+      </ul>
+    </div>
+    <button id="start-btn" class="btn">会食に参加する</button>
+  </div>
+
+  <!-- リザルト画面 -->
+  <div id="gameover-screen" class="overlay hidden">
+    <div class="result-title">会食失敗（マナー違反）</div>
+    <div id="fail-reason" class="result-reason">理由：グラスから液体が溢れた</div>
+    <div id="final-stats" class="score-summary">連続乾杯成功数：0人 ／ 気遣い査定：0点</div>
+    <div id="final-rank" class="rank-badge">社内評価：ビショビショの新人</div>
+    <button id="retry-btn" class="btn">次の二次会へ（リトライ）</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const titleScreen = document.getElementById('title-screen');
+  const gameoverScreen = document.getElementById('gameover-screen');
+  const startBtn = document.getElementById('start-btn');
+  const retryBtn = document.getElementById('retry-btn');
+  const failReasonEl = document.getElementById('fail-reason');
+  const finalStatsEl = document.getElementById('final-stats');
+  const finalRankEl = document.getElementById('final-rank');
+
+  // --- Web Audio API シンセサイザー効果音 ---
+  let audioCtx = null;
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playPourSound(fillRatio) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    const baseFreq = 220 + fillRatio * 480 + (Math.random() * 20 - 10);
+    osc.frequency.setValueAtTime(baseFreq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.08);
+  }
+
+  function playClinkSound() {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    [1850, 2780, 4120].forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.18 / (idx + 1), now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.65);
+    });
+  }
+
+  function playSpillSound() {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const bufferSize = audioCtx.sampleRate * 0.5;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(900, now);
+    filter.frequency.linearRampToValueAtTime(200, now + 0.5);
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    noise.start(now);
+  }
+
+  function playSuccessSound() {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + i * 0.06);
+      gain.gain.setValueAtTime(0.12, now + i * 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.3);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + i * 0.06);
+      osc.stop(now + i * 0.06 + 0.3);
+    });
+  }
+
+  function playFailFreezeSound() {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(110, now);
+    osc.frequency.linearRampToValueAtTime(55, now + 0.6);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.6);
+  }
+
+  // --- ゲーム状態管理 ---
+  const STATE = {
+    TITLE: 0,
+    INTRO_BANNER: 1,
+    POUR: 2,
+    ALIGN: 3,
+    CLINK_ANIM: 4,
+    BOW_KEEP: 5,
+    TURN_CLEAR: 6,
+    GAMEOVER: 7
+  };
+
+  let currentState = STATE.TITLE;
+  let score = 0;
+  let clearedCount = 0;
+  let stress = 0;
+
+  // グラスの物理・寸法パラメータ（表面張力は控えめに調整）
+  const GLASS_WIDTH = 170;
+  const GLASS_HEIGHT = 340;
+  const MAX_SURFACE_TENSION = 106; // 100がフチちょうど、106が控えめな表面張力の限界
+
+  let playerGlass = {
+    x: 290,
+    rimY: 320,
+    targetRimY: 320,
+    velY: 0,
+    fill: 40,
+    waveAngle: 0,
+    waveVel: 0,
+    wavePhase: 0
+  };
+
+  // ドラッグ操作用変数
+  let isDraggingGlass = false;
+  let dragOffsetY = 0;
+
+  // 乾杯ボタン（Canvas内UI）の座標
+  const clinkBtnRect = { x: 540, y: 525, w: 220, h: 52 };
+
+  // 対戦相手データ
+  const OPPONENT_TYPES = [
+    {
+      id: 'sync',
+      title: '同期（平社員）',
+      ruleText: '条件：完全に同じ高さ（誤差 ±2.5px 以内）',
+      desc: '上だとマウント、下だと気遣いすぎで空気が凍る',
+      color: '#5ca4a9',
+      baseRimY: 310
+    },
+    {
+      id: 'senpai',
+      title: '意識高い系お局先輩',
+      ruleText: '条件：相手より 5px 〜 15px 低い位置',
+      desc: '下げすぎると「わざとらしい」と陰口を叩かれる',
+      color: '#b56576',
+      baseRimY: 290
+    },
+    {
+      id: 'bucho',
+      title: '昭和気質の部長',
+      ruleText: '条件：フェイントの下を潜って相手より低く（-3px以下）',
+      desc: '乾杯直前に「俺の方が下だ！」とグラスを下げてくる',
+      color: '#e07a5f',
+      baseRimY: 330
+    },
+    {
+      id: 'kohai',
+      title: '恐縮しまくる後輩',
+      ruleText: '条件：相手より高い位置をキープ（+10px以上）',
+      desc: '相手が下からグイグイ下げてくる。こぼさず耐えろ',
+      color: '#81b29a',
+      baseRimY: 360
+    }
+  ];
+
+  let opponent = {
+    type: null,
+    x: 680,
+    rimY: 310,
+    targetRimY: 310,
+    feintTriggered: false
+  };
+
+  // フェーズ用変数
+コードは注意してご使用ください。
+let introTimer = 0;
+let isPouring = false;
+let pourSoundTimer = 0;
+let clinkProgress = 0;
+let bowTimer = 0;
+let bowDuration = 2.6;
+let bowSweetSpotStart = 1.6;
+let bowSweetSpotEnd = 2.3;
+let clearMessage = '';
+let clearBonus = 0;
+let clearTimer = 0;
+let particles = [];
+let flashAlpha = 0;
+let shakeTime = 0;
+let countPopScale = 1.0;
+// 入力状態
+let keys = {};
+function getCanvasCoords(e) {
+const rect = canvas.getBoundingClientRect();
+const scaleX = canvas.width / rect.width;
+const scaleY = canvas.height / rect.height;
+return {
+x: (e.clientX - rect.left) * scaleX,
+y: (e.clientY - rect.top) * scaleY
+};
+}
+function isPointInPlayerGlass(px, py) {
+const gx = playerGlass.x - GLASS_WIDTH * 0.5 - 20;
+const gy = playerGlass.rimY - 30;
+const gw = GLASS_WIDTH + 40;
+const gh = GLASS_HEIGHT + 30;
+return px >= gx && px <= gx + gw && py >= gy && py <= gy + gh;
+}
+function isPointInClinkBtn(px, py) {
+return (
+px >= clinkBtnRect.x &&
+px <= clinkBtnRect.x + clinkBtnRect.w &&
+py >= clinkBtnRect.y &&
+py <= clinkBtnRect.y + clinkBtnRect.h
+);
+}
+// --- イベントリスナー ---
+window.addEventListener('keydown', (e) => {
+keys[e.code] = true;
+if (e.code === 'Space') {
+e.preventDefault();
+if (currentState === STATE.POUR) {
+isPouring = true;
+}
+}
+if (e.code === 'Enter') {
+e.preventDefault();
+if (currentState === STATE.INTRO_BANNER) {
+currentState = STATE.POUR;
+} else if (currentState === STATE.ALIGN) {
+startClink();
+} else if (currentState === STATE.BOW_KEEP) {
+attemptBow();
+}
+}
+});
+window.addEventListener('keyup', (e) => {
+keys[e.code] = false;
+if (e.code === 'Space') {
+if (currentState === STATE.POUR && isPouring) {
+finishPouring();
+}
+}
+});
+canvas.addEventListener('mousemove', (e) => {
+const pos = getCanvasCoords(e);
+if (isDraggingGlass && (currentState === STATE.ALIGN || currentState === STATE.BOW_KEEP)) {
+const nextY = pos.y - dragOffsetY;
+playerGlass.targetRimY = Math.max(150, Math.min(480, nextY));
+canvas.style.cursor = 'grabbing';
+return;
+}
+if (currentState === STATE.ALIGN) {
+if (isPointInPlayerGlass(pos.x, pos.y)) {
+canvas.style.cursor = 'grab';
+} else if (isPointInClinkBtn(pos.x, pos.y)) {
+canvas.style.cursor = 'pointer';
+} else {
+canvas.style.cursor = 'default';
+}
+} else if (currentState === STATE.BOW_KEEP && isPointInPlayerGlass(pos.x, pos.y)) {
+canvas.style.cursor = 'grab';
+} else {
+canvas.style.cursor = 'default';
+}
+});
+canvas.addEventListener('mousedown', (e) => {
+if (e.button !== 0) return;
+initAudio();
+const pos = getCanvasCoords(e);
+if (currentState === STATE.INTRO_BANNER) {
+currentState = STATE.POUR;
+return;
+}
+if (currentState === STATE.POUR) {
+isPouring = true;
+return;
+}
+if (currentState === STATE.ALIGN) {
+if (isPointInClinkBtn(pos.x, pos.y)) {
+startClink();
+return;
+}
+if (isPointInPlayerGlass(pos.x, pos.y)) {
+isDraggingGlass = true;
+dragOffsetY = pos.y - playerGlass.rimY;
+canvas.style.cursor = 'grabbing';
+return;
+}
+}
+if (currentState === STATE.BOW_KEEP) {
+if (isPointInPlayerGlass(pos.x, pos.y)) {
+isDraggingGlass = true;
+dragOffsetY = pos.y - playerGlass.rimY;
+canvas.style.cursor = 'grabbing';
+} else {
+attemptBow();
+}
+}
+});
+window.addEventListener('mouseup', (e) => {
+if (e.button !== 0) return;
+if (isDraggingGlass) {
+isDraggingGlass = false;
+canvas.style.cursor = 'grab';
+}
+if (currentState === STATE.POUR && isPouring) {
+finishPouring();
+}
+});
+startBtn.addEventListener('click', () => {
+initAudio();
+startNewGame();
+});
+retryBtn.addEventListener('click', () => {
+initAudio();
+startNewGame();
+});
+// --- ゲーム進行ロジック ---
+function startNewGame() {
+score = 0;
+clearedCount = 0;
+stress = 0;
+particles = [];
+countPopScale = 1.0;
+titleScreen.classList.add('hidden');
+gameoverScreen.classList.add('hidden');
+setupNextTurn();
+}
+function setupNextTurn() {
+currentState = STATE.INTRO_BANNER;
+introTimer = 1.65;
+isPouring = false;
+isDraggingGlass = false;
+clinkProgress = 0;
+// 最初は必ず「同期」からスタート、以降はランダム
+let chosen;
+if (clearedCount === 0) {
+chosen = OPPONENT_TYPES[0];
+} else {
+chosen = OPPONENT_TYPES[Math.floor(Math.random() * OPPONENT_TYPES.length)];
+}
+const randomOffset = Math.floor(Math.random() * 50) - 25;
+opponent = {
+type: chosen,
+x: 680,
+rimY: chosen.baseRimY + randomOffset,
+targetRimY: chosen.baseRimY + randomOffset,
+feintTriggered: false
+};
+playerGlass.x = 290;
+playerGlass.rimY = 330;
+playerGlass.targetRimY = 330;
+playerGlass.velY = 0;
+playerGlass.fill = 40 + Math.random() * 15;
+playerGlass.waveAngle = 0;
+playerGlass.waveVel = 0;
+}
+function finishPouring() {
+isPouring = false;
+if (playerGlass.fill > MAX_SURFACE_TENSION) {
+triggerGameOver('注ぎすぎて表面張力が決壊した（おしぼり地獄）');
+return;
+}
+currentState = STATE.ALIGN;
+playerGlass.targetRimY = playerGlass.rimY;
+}
+function startClink() {
+isDraggingGlass = false;
+currentState = STATE.CLINK_ANIM;
+clinkProgress = 0;
+if (opponent.type.id === 'bucho') {
+opponent.feintTriggered = true;
+opponent.targetRimY = Math.min(455, opponent.rimY + 65 + Math.random() * 25);
+}
+}
+function evaluateClink() {
+const diff = playerGlass.rimY - opponent.rimY;
+const id = opponent.type.id;
+if (id === 'sync') {
+if (Math.abs(diff) <= 2.5) {
+return { ok: true, msg: '完全水平！同期との微妙な空気を守り抜いた' };
+} else if (diff < -2.5) {
+return { ok: false, reason: 同期より ${Math.abs(diff).toFixed(1)}px 高かった（マウント認定で空気が凍った） };
+} else {
+return { ok: false, reason: 同期より ${diff.toFixed(1)}px 低かった（変に気を遣いすぎて気まずくなった） };
+}
+} else if (id === 'senpai') {
+if (diff >= 5 && diff <= 15) {
+return { ok: true, msg: '絶妙なへりくだり！先輩の承認欲求を完璧に満たした' };
+} else if (diff < 5) {
+return { ok: false, reason: 先輩より低さが足りない（差: ${diff.toFixed(1)}px ／ 敬意不足とみなされた） };
+} else {
+return { ok: false, reason: 下げすぎ（差: ${diff.toFixed(1)}px ／「わざとらしい」と陰口を叩かれた） };
+}
+} else if (id === 'bucho') {
+if (diff >= 3) {
+return { ok: true, msg: '見事な潜り込み！部長のフェイントの下を制した' };
+} else {
+return { ok: false, reason: 部長のフェイントに負けた（部長より ${Math.abs(diff).toFixed(1)}px 高くなってしまった） };
+}
+} else if (id === 'kohai') {
+if (diff <= -10) {
+return { ok: true, msg: '先輩の貫禄！後輩のへりくだりを受け止めた' };
+} else {
+return { ok: false, reason: 後輩より低く構えてしまった（差: ${diff.toFixed(1)}px ／ 威厳崩壊） };
+}
+}
+return { ok: true, msg: '乾杯成功' };
+}
+function attemptBow() {
+if (bowTimer >= bowSweetSpotStart && bowTimer <= bowSweetSpotEnd) {
+const tensionBonus = Math.max(0, Math.round((playerGlass.fill - 92) * 60));
+const alignmentBonus = 500;
+clearBonus = tensionBonus + alignmentBonus;
+score += clearBonus;
+clearedCount++;
+countPopScale = 1.65;
+stress = Math.min(100, stress + 15);
+playSuccessSound();
+flashAlpha = 0.4;
+clearMessage = 気遣い完遂！ +${clearBonus}点（表面張力ボーナス: +${tensionBonus}）;
+currentState = STATE.TURN_CLEAR;
+clearTimer = 1.5;
+} else if (bowTimer < bowSweetSpotStart) {
+triggerGameOver('フライング一礼！（まだ相手がグラスを下げていない）');
+} else {
+triggerGameOver('一礼が遅すぎた！（棒立ちのまま気まずい沈黙が流れた）');
+}
+}
+function triggerGameOver(reason) {
+if (currentState === STATE.GAMEOVER) return;
+currentState = STATE.GAMEOVER;
+isPouring = false;
+isDraggingGlass = false;
+shakeTime = 0.4;
+if (reason.includes('溢れた') || reason.includes('決壊') || reason.includes('こぼれ')) {
+playSpillSound();
+spawnSpillParticles(playerGlass.x, playerGlass.rimY, 40);
+} else {
+playFailFreezeSound();
+}
+setTimeout(() => {
+failReasonEl.textContent = 失敗理由：${reason};
+finalStatsEl.textContent = 連続乾杯成功数：${clearedCount}人 ／ 気遣い査定：${score}点;
+finalRankEl.textContent = 社内評価：${getRankTitle(score, clearedCount)};
+gameoverScreen.classList.remove('hidden');
+}, 750);
+}
+function getRankTitle(pts, count) {
+if (count === 0) return 'ビショビショの即戦力外';
+if (count <= 2) return 'おしぼり交換係';
+if (count <= 4) return '平均的な中間管理職の卵';
+if (count <= 7) return '人間水準器（社内マナー講師級）';
+return '伝説の接待王（表面張力の魔術師）';
+}
+function spawnSpillParticles(x, y, count) {
+for (let i = 0; i < count; i++) {
+particles.push({
+x: x + (Math.random() - 0.5) * GLASS_WIDTH,
+y: y,
+vx: (Math.random() - 0.5) * 6,
+vy: -Math.random() * 4 - 1,
+radius: 3 + Math.random() * 5,
+life: 1.0
+});
+}
+}
+// --- メイン更新ループ ---
+let lastTime = performance.now();
+function update(dt) {
+if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 1.5);
+if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+if (countPopScale > 1.0) countPopScale = Math.max(1.0, countPopScale - dt * 2.5);
+for (let i = particles.length - 1; i >= 0; i--) {
+const p = particles[i];
+p.x += p.vx;
+p.y += p.vy;
+p.vy += 0.35;
+p.life -= dt * 1.2;
+if (p.life <= 0) particles.splice(i, 1);
+}
+if (currentState === STATE.TITLE || currentState === STATE.GAMEOVER) return;
+if (currentState === STATE.INTRO_BANNER) {
+introTimer -= dt;
+if (introTimer <= 0) {
+currentState = STATE.POUR;
+}
+return;
+}
+// キーボード上下操作
+if (currentState === STATE.ALIGN || currentState === STATE.BOW_KEEP) {
+const keySpeed = 160 * dt;
+if (keys['ArrowUp'] || keys['KeyW']) {
+playerGlass.targetRimY = Math.max(150, playerGlass.targetRimY - keySpeed);
+}
+if (keys['ArrowDown'] || keys['KeyS']) {
+playerGlass.targetRimY = Math.min(480, playerGlass.targetRimY + keySpeed);
+}
+}
+// グラスの上下移動と慣性計算
+const prevRimY = playerGlass.rimY;
+playerGlass.rimY += (playerGlass.targetRimY - playerGlass.rimY) * Math.min(1, dt * 16);
+playerGlass.velY = (playerGlass.rimY - prevRimY) / Math.max(0.001, dt);
+// 液面の物理演算
+const stressTremor = (stress / 100) * 0.10;
+playerGlass.wavePhase += dt * (8 + stress * 0.12);
+const tremorForce = Math.sin(playerGlass.wavePhase) * stressTremor;
+const inertiaForce = -playerGlass.velY * 0.00038;
+playerGlass.waveVel += (-playerGlass.waveAngle * 18 + inertiaForce * 55 + tremorForce * 14) * dt;
+playerGlass.waveVel *= Math.pow(0.08, dt);
+playerGlass.waveAngle += playerGlass.waveVel * dt;
+const tiltRise = Math.abs(playerGlass.waveAngle) * 35;
+const effectiveMaxLevel = playerGlass.fill + tiltRise;
+// フェーズ1：注ぎ
+if (currentState === STATE.POUR) {
+if (isPouring) {
+const pourSpeed = 22 + clearedCount * 1.4;
+playerGlass.fill += pourSpeed * dt;
+playerGlass.waveVel += (Math.random() - 0.5) * 0.45;
+pourSoundTimer += dt;
+if (pourSoundTimer >= 0.06) {
+pourSoundTimer = 0;
+playPourSound((playerGlass.fill - 40) / 66);
+}
+if (effectiveMaxLevel > MAX_SURFACE_TENSION) {
+triggerGameOver('欲張って注ぎすぎ、表面張力が崩壊して溢れた');
+return;
+}
+}
+}
+// フェーズ2：高さ調整
+if (currentState === STATE.ALIGN) {
+if (opponent.type.id === 'kohai') {
+opponent.rimY = Math.min(460, opponent.rimY + 14 * dt);
+}
+if (opponent.type.id === 'bucho') {
+opponent.rimY = opponent.targetRimY + Math.sin(performance.now() * 0.005) * 8;
+}
+if (effectiveMaxLevel > MAX_SURFACE_TENSION) {
+triggerGameOver('グラスを急激に動かしすぎて、慣性でお酒がこぼれた');
+return;
+}
+}
+// フェーズ2.5：乾杯接近アニメーション
+if (currentState === STATE.CLINK_ANIM) {
+if (opponent.type.id === 'bucho' && opponent.feintTriggered) {
+opponent.rimY += (opponent.targetRimY - opponent.rimY) * Math.min(1, dt * 9);
+}
+if (effectiveMaxLevel > MAX_SURFACE_TENSION) {
+triggerGameOver('乾杯の勢いで波が立ち、グラスから溢れた');
+return;
+}
+clinkProgress += dt * 1.35;
+const startX = 290;
+const targetX = opponent.x - GLASS_WIDTH - 4;
+const ease = 1 - Math.pow(1 - Math.min(1, clinkProgress), 3);
+playerGlass.x = startX + (targetX - startX) * ease;
+if (clinkProgress >= 1) {
+playClinkSound();
+flashAlpha = 0.6;
+shakeTime = 0.15;
+const res = evaluateClink();
+if (!res.ok) {
+triggerGameOver(res.reason);
+return;
+}
+currentState = STATE.BOW_KEEP;
+bowTimer = 0;
+bowDuration = Math.max(2.0, 2.7 - clearedCount * 0.05);
+bowSweetSpotStart = bowDuration * 0.62;
+bowSweetSpotEnd = bowDuration * 0.92;
+}
+}
+// フェーズ3：仕上げの一礼キープ
+if (currentState === STATE.BOW_KEEP) {
+bowTimer += dt;
+playerGlass.waveVel += Math.sin(performance.now() * 0.035) * (0.20 + stress * 0.007);
+if (effectiveMaxLevel > MAX_SURFACE_TENSION) {
+triggerGameOver('乾杯後の手の震えに耐えきれず、お酒をこぼした');
+return;
+}
+if (bowTimer > bowDuration) {
+triggerGameOver('一礼のタイミングを逃し、無言でグラスを掲げ続けた');
+return;
+}
+}
+// ターンクリア演出
+if (currentState === STATE.TURN_CLEAR) {
+clearTimer -= dt;
+playerGlass.x += (290 - playerGlass.x) * Math.min(1, dt * 6);
+if (clearTimer <= 0) {
+setupNextTurn();
+}
+}
+}
+// --- 描画処理 ---
+function draw() {
+ctx.save();
+if (shakeTime > 0) {
+const mag = shakeTime * 18;
+ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+}
+// 1. 背景
+const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+bgGrad.addColorStop(0, '#1e1915');
+bgGrad.addColorStop(0.5, '#2b221a');
+bgGrad.addColorStop(1, '#14100d');
+ctx.fillStyle = bgGrad;
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+const bokehList = [
+{ x: 120, y: 110, r: 55, c: 'rgba(245, 170, 66, 0.08)' },
+{ x: 430, y: 80, r: 70, c: 'rgba(255, 120, 70, 0.06)' },
+{ x: 710, y: 140, r: 60, c: 'rgba(245, 190, 90, 0.09)' },
+{ x: 560, y: 240, r: 45, c: 'rgba(255, 230, 180, 0.05)' }
+];
+bokehList.forEach(b => {
+ctx.beginPath();
+ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+ctx.fillStyle = b.c;
+ctx.fill();
+});
+ctx.fillStyle = '#17120e';
+ctx.fillRect(0, 515, canvas.width, 85);
+ctx.strokeStyle = '#3d3024';
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(0, 515);
+ctx.lineTo(canvas.width, 515);
+ctx.stroke();
+if (currentState !== STATE.TITLE) {
+drawOpponent();
+drawHeightGuides();
+drawPlayerGlass();
+if (currentState === STATE.CLINK_ANIM) {
+drawSpeedLines();
+}
+if (currentState === STATE.ALIGN) {
+drawClinkButton();
+}
+ctx.fillStyle = '#f5b942';
+particles.forEach(p => {
+ctx.globalAlpha = Math.max(0, p.life);
+ctx.beginPath();
+ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+ctx.fill();
+});
+ctx.globalAlpha = 1;
+drawHUD();
+if (currentState === STATE.INTRO_BANNER && opponent.type) {
+drawCenterIntroOverlay();
+}
+}
+if (flashAlpha > 0) {
+ctx.fillStyle = rgba(255, 245, 210, ${flashAlpha});
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+ctx.restore();
+}
+function drawCenterIntroOverlay() {
+ctx.save();
+ctx.fillStyle = 'rgba(12, 10, 8, 0.78)';
+ctx.fillRect(0, 180, canvas.width, 220);
+ctx.strokeStyle = '#f5b942';
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.moveTo(0, 180);
+ctx.lineTo(canvas.width, 180);
+ctx.moveTo(0, 400);
+ctx.lineTo(canvas.width, 400);
+ctx.stroke();
+ctx.textAlign = 'center';
+ctx.fillStyle = '#f5b942';
+ctx.font = 'bold 18px sans-serif';
+ctx.fillText(第 ${clearedCount + 1} 戦目の相手, canvas.width * 0.5, 222);
+ctx.fillStyle = '#ffffff';
+ctx.font = 'bold 42px sans-serif';
+ctx.fillText(opponent.type.title, canvas.width * 0.5, 278);
+ctx.fillStyle = '#ff7b72';
+ctx.font = 'bold 20px sans-serif';
+ctx.fillText(opponent.type.ruleText, canvas.width * 0.5, 326);
+ctx.fillStyle = '#cbbba8';
+ctx.font = '14px sans-serif';
+ctx.fillText(opponent.type.desc, canvas.width * 0.5, 366);
+ctx.restore();
+}
+function drawClinkButton() {
+ctx.save();
+const { x, y, w, h } = clinkBtnRect;
+ctx.fillStyle = '#d94e34';
+ctx.fillRect(x, y, w, h);
+ctx.strokeStyle = '#ff9f8e';
+ctx.lineWidth = 2;
+ctx.strokeRect(x, y, w, h);
+ctx.fillStyle = '#ffffff';
+ctx.font = 'bold 19px sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText('ここで乾杯する (Enter)', x + w * 0.5, y + 33);
+ctx.restore();
+}
+function drawOpponent() {
+if (!opponent.type) return;
+ctx.save();
+ctx.fillStyle = 'rgba(15, 12, 10, 0.65)';
+ctx.beginPath();
+ctx.arc(710, opponent.rimY - 90, 52, 0, Math.PI * 2);
+ctx.fill();
+ctx.beginPath();
+ctx.ellipse(710, opponent.rimY + 70, 95, 130, 0, 0, Math.PI * 2);
+ctx.fill();
+const ox = opponent.x;
+const oy = opponent.rimY;
+const ow = 130;
+const oh = 320;
+const oppLiquidTop = oy + 18;
+const liqGrad = ctx.createLinearGradient(ox, oppLiquidTop, ox + ow, oppLiquidTop);
+liqGrad.addColorStop(0, 'rgba(218, 145, 32, 0.75)');
+liqGrad.addColorStop(1, 'rgba(180, 110, 18, 0.85)');
+ctx.fillStyle = liqGrad;
+ctx.fillRect(ox + 4, oppLiquidTop, ow - 8, oh - 18);
+ctx.fillStyle = 'rgba(255, 250, 235, 0.85)';
+ctx.fillRect(ox + 4, oy + 6, ow - 8, 12);
+ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+ctx.lineWidth = 3;
+ctx.strokeRect(ox, oy, ow, oh);
+ctx.strokeStyle = '#ff595e';
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(ox - 18, oy);
+ctx.lineTo(ox + 15, oy);
+ctx.stroke();
+ctx.fillStyle = '#ff595e';
+ctx.font = 'bold 12px sans-serif';
+ctx.fillText('相手フチ', ox - 68, oy + 4);
+if (opponent.type.id === 'bucho' && opponent.feintTriggered) {
+ctx.fillStyle = '#e07a5f';
+ctx.fillRect(ox - 120, oy - 55, 165, 32);
+ctx.fillStyle = '#fff';
+ctx.font = 'bold 14px sans-serif';
+ctx.fillText('「いや、俺の方が下だ！」', ox - 112, oy - 34);
+}
+ctx.restore();
+}
+function drawHeightGuides() {
+if (currentState !== STATE.ALIGN && currentState !== STATE.CLINK_ANIM) return;
+const pRim = playerGlass.rimY;
+const oRim = opponent.rimY;
+const diff = pRim - oRim;
+ctx.save();
+ctx.setLineDash([5, 5]);
+ctx.strokeStyle = 'rgba(255, 89, 94, 0.45)';
+ctx.lineWidth = 1.5;
+ctx.beginPath();
+ctx.moveTo(playerGlass.x + GLASS_WIDTH * 0.5, oRim);
+ctx.lineTo(opponent.x, oRim);
+ctx.stroke();
+ctx.setLineDash([]);
+ctx.strokeStyle = 'rgba(138, 201, 38, 0.7)';
+ctx.lineWidth = 1.5;
+ctx.beginPath();
+ctx.moveTo(playerGlass.x + GLASS_WIDTH * 0.5, pRim);
+ctx.lineTo(playerGlass.x + GLASS_WIDTH * 0.5 + 110, pRim);
+ctx.stroke();
+const midX = playerGlass.x + GLASS_WIDTH * 0.5 + 115;
+const midY = (pRim + oRim) * 0.5;
+ctx.fillStyle = 'rgba(20, 18, 16, 0.85)';
+ctx.fillRect(midX, midY - 14, 130, 28);
+ctx.strokeStyle = '#8ac926';
+ctx.lineWidth = 1;
+ctx.strokeRect(midX, midY - 14, 130, 28);
+ctx.fillStyle = '#fff';
+ctx.font = 'bold 13px monospace';
+const sign = diff > 0 ? '+' : '';
+const statusLabel = Math.abs(diff) <= 2.5 ? '水平' : (diff > 0 ? '低い' : '高い');
+ctx.fillText(高低差: ${sign}${diff.toFixed(1)}px (${statusLabel}), midX + 8, midY + 4);
+ctx.restore();
+}
+function drawPlayerGlass() {
+ctx.save();
+const gx = playerGlass.x - GLASS_WIDTH * 0.5;
+const gy = playerGlass.rimY;
+const gw = GLASS_WIDTH;
+const gh = GLASS_HEIGHT;
+// 表面張力は控えめに（1%あたり1.3px、盛り上がりカーブも控えめに設定）
+const pxPerPercent = 1.3;
+const surfaceCenterY = gy - (playerGlass.fill - 100) * pxPerPercent;
+const leftOffset = Math.tan(playerGlass.waveAngle) * (gw * 0.5);
+const leftY = surfaceCenterY - leftOffset;
+const rightY = surfaceCenterY + leftOffset;
+ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+ctx.fillRect(gx, gy, gw, gh);
+const liquidGrad = ctx.createLinearGradient(gx, gy - 20, gx + gw, gy + gh);
+liquidGrad.addColorStop(0, '#f7b733');
+liquidGrad.addColorStop(0.4, '#e58e26');
+liquidGrad.addColorStop(1, '#b75e09');
+ctx.fillStyle = liquidGrad;
+ctx.beginPath();
+ctx.moveTo(gx + 3, leftY);
+// 控えめな表面張力のドームカーブ
+const bulge = playerGlass.fill > 100 ? (playerGlass.fill - 100) * 0.35 : 0;
+const waveRipple = Math.sin(playerGlass.wavePhase * 1.7) * (0.9 + Math.abs(playerGlass.waveVel) * 1.6);
+const ctrlY = surfaceCenterY - bulge + waveRipple;
+ctx.quadraticCurveTo(gx + gw * 0.5, ctrlY, gx + gw - 3, rightY);
+ctx.lineTo(gx + gw - 3, gy + gh);
+ctx.lineTo(gx + 3, gy + gh);
+ctx.closePath();
+ctx.fill();
+ctx.strokeStyle = 'rgba(255, 250, 220, 0.85)';
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(gx + 3, leftY);
+ctx.quadraticCurveTo(gx + gw * 0.5, ctrlY, gx + gw - 3, rightY);
+ctx.stroke();
+// ガラス壁（ドラッグ中はハイライト表示）
+ctx.strokeStyle = isDraggingGlass ? '#f5b942' : 'rgba(235, 245, 255, 0.75)';
+ctx.lineWidth = isDraggingGlass ? 5 : 4;
+ctx.beginPath();
+ctx.moveTo(gx, gy);
+ctx.lineTo(gx, gy + gh);
+ctx.moveTo(gx + gw, gy);
+ctx.lineTo(gx + gw, gy + gh);
+ctx.stroke();
+if (currentState === STATE.ALIGN) {
+ctx.fillStyle = isDraggingGlass ? 'rgba(245, 185, 66, 0.9)' : 'rgba(255, 255, 255, 0.55)';
+ctx.font = 'bold 12px sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText('上下ドラッグで高さ調整', gx + gw * 0.5, gy + 110);
+ctx.textAlign = 'left';
+}
+ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+ctx.lineWidth = 1.5;
+ctx.beginPath();
+ctx.moveTo(gx - 10, gy);
+ctx.lineTo(gx + gw + 10, gy);
+ctx.stroke();
+ctx.fillStyle = '#8ac926';
+ctx.font = 'bold 12px sans-serif';
+ctx.fillText('自分フチ', gx - 62, gy + 4);
+// 表面張力ゲージ
+const gaugeX = gx - 24;
+const gaugeH = 120;
+const gaugeTop = gy - 40;
+ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+ctx.fillRect(gaugeX, gaugeTop, 10, gaugeH);
+const ratio = Math.min(1, Math.max(0, (playerGlass.fill - 50) / (MAX_SURFACE_TENSION - 50)));
+const barH = ratio * gaugeH;
+ctx.fillStyle = playerGlass.fill > 103 ? '#ff595e' : (playerGlass.fill > 97 ? '#ffca3a' : '#8ac926');
+ctx.fillRect(gaugeX, gaugeTop + gaugeH - barH, 10, barH);
+const rimMarkY = gaugeTop + gaugeH * (6 / 56);
+ctx.strokeStyle = '#fff';
+ctx.lineWidth = 1.5;
+ctx.beginPath();
+ctx.moveTo(gaugeX - 3, rimMarkY);
+ctx.lineTo(gaugeX + 13, rimMarkY);
+ctx.stroke();
+ctx.fillStyle = '#f4efe6';
+ctx.font = 'bold 12px monospace';
+ctx.fillText(${Math.floor(playerGlass.fill)}%, gaugeX - 18, gaugeTop - 8);
+ctx.restore();
+}
+function drawSpeedLines() {
+ctx.save();
+ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+ctx.lineWidth = 2;
+const cx = canvas.width * 0.5;
+const cy = canvas.height * 0.5;
+for (let i = 0; i < 36; i++) {
+const angle = (i / 36) * Math.PI * 2 + performance.now() * 0.01;
+const innerR = 240 + Math.sin(i * 7 + performance.now() * 0.05) * 40;
+const outerR = 520;
+ctx.beginPath();
+ctx.moveTo(cx + Math.cos(angle) * innerR, cy + Math.sin(angle) * innerR);
+ctx.lineTo(cx + Math.cos(angle) * outerR, cy + Math.sin(angle) * outerR);
+ctx.stroke();
+}
+ctx.restore();
+}
+function drawHUD() {
+ctx.save();
+// 上部ステータスバー背景
+ctx.fillStyle = 'rgba(18, 15, 13, 0.92)';
+ctx.fillRect(0, 0, canvas.width, 96);
+ctx.strokeStyle = '#4a3d31';
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(0, 96);
+ctx.lineTo(canvas.width, 96);
+ctx.stroke();
+// 左上に連続成功数を大きく加算表示
+ctx.fillStyle = '#2b221a';
+ctx.fillRect(14, 12, 145, 72);
+ctx.strokeStyle = '#f5b942';
+ctx.lineWidth = 2;
+ctx.strokeRect(14, 12, 145, 72);
+ctx.fillStyle = '#cbbba8';
+ctx.font = 'bold 12px sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText('連続乾杯成功', 86, 31);
+ctx.save();
+ctx.translate(86, 68);
+ctx.scale(countPopScale, countPopScale);
+ctx.fillStyle = '#f5b942';
+ctx.font = 'bold 34px sans-serif';
+ctx.fillText(${clearedCount} 人, 0, 0);
+ctx.restore();
+// 左上（カウント横）：現在の対戦相手と絶対条件
+ctx.textAlign = 'left';
+if (opponent.type) {
+ctx.fillStyle = '#ffffff';
+ctx.font = 'bold 20px sans-serif';
+ctx.fillText(相手：${opponent.type.title}, 176, 40);
+ctx.fillStyle = '#ff7b72';
+ctx.font = 'bold 15px sans-serif';
+ctx.fillText(opponent.type.ruleText, 176, 70);
+}
+// 右上：査定スコア・気遣いストレス
+ctx.textAlign = 'right';
+ctx.fillStyle = '#f5b942';
+ctx.font = 'bold 16px sans-serif';
+ctx.fillText(気遣い査定：${score} 点, canvas.width - 20, 30);
+ctx.fillStyle = '#f4efe6';
+ctx.font = 'bold 13px sans-serif';
+ctx.fillText(気遣いストレス（手の震え）: ${Math.round(stress)}%, canvas.width - 20, 54);
+const barW = 180;
+const barH = 12;
+const barX = canvas.width - 20 - barW;
+const barY = 62;
+ctx.fillStyle = '#2e2620';
+ctx.fillRect(barX, barY, barW, barH);
+ctx.fillStyle = stress > 70 ? '#ff595e' : (stress > 35 ? '#ffca3a' : '#5ca4a9');
+ctx.fillRect(barX, barY, barW * (stress / 100), barH);
+ctx.strokeStyle = '#6b5949';
+ctx.strokeRect(barX, barY, barW, barH);
+// 下部：フェーズ別アクションガイド
+ctx.textAlign = 'center';
+if (currentState === STATE.POUR) {
+drawBottomBanner('【フェーズ1：注ぎ】 画面長押し（またはSpace）で限界106%手前まで注げ！離すと確定', '#f5b942', 40, canvas.width - 80);
+} else if (currentState === STATE.ALIGN) {
+drawBottomBanner('【フェーズ2】 グラスを上下ドラッグで高さ調整 → 右のボタンで乾杯！', '#8ac926', 25, 495);
+} else if (currentState === STATE.CLINK_ANIM) {
+drawBottomBanner('【乾杯接近中】 運命の瞬間……！', '#ff595e', 40, canvas.width - 80);
+} else if (currentState === STATE.BOW_KEEP) {
+const bw = 360;
+const bh = 24;
+const bx = (canvas.width - bw) * 0.5;
+const by = canvas.height - 68;
+ctx.fillStyle = 'rgba(18, 15, 13, 0.92)';
+ctx.fillRect(bx - 10, by - 28, bw + 20, bh + 38);
+ctx.strokeStyle = '#f5b942';
+ctx.strokeRect(bx - 10, by - 28, bw + 20, bh + 38);
+ctx.fillStyle = '#fff';
+ctx.font = 'bold 14px sans-serif';
+ctx.fillText('【フェーズ3：一礼キープ】 緑のゾーンでクリックして一礼！', canvas.width * 0.5, by - 10);
+ctx.fillStyle = '#332b24';
+ctx.fillRect(bx, by, bw, bh);
+const sStart = (bowSweetSpotStart / bowDuration) * bw;
+const sWidth = ((bowSweetSpotEnd - bowSweetSpotStart) / bowDuration) * bw;
+ctx.fillStyle = '#52b788';
+ctx.fillRect(bx + sStart, by, sWidth, bh);
+const curX = Math.min(bw, (bowTimer / bowDuration) * bw);
+ctx.fillStyle = '#ffffff';
+ctx.fillRect(bx + curX - 2, by - 3, 4, bh + 6);
+} else if (currentState === STATE.TURN_CLEAR) {
+drawBottomBanner(clearMessage, '#52b788', 40, canvas.width - 80);
+}
+ctx.restore();
+}
+function drawBottomBanner(text, accentColor, x, w) {
+ctx.fillStyle = 'rgba(15, 13, 11, 0.9)';
+ctx.fillRect(x, canvas.height - 52, w, 38);
+ctx.strokeStyle = accentColor;
+ctx.lineWidth = 2;
+ctx.strokeRect(x, canvas.height - 52, w, 38);
+ctx.fillStyle = accentColor;
+ctx.font = 'bold 15px sans-serif';
+ctx.fillText(text, x + w * 0.5, canvas.height - 27);
+}
+// --- メインループ開始 ---
+function loop(now) {
+const dt = Math.min(0.05, (now - lastTime) / 1000);
+lastTime = now;
+update(dt);
+draw();
+requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})():
